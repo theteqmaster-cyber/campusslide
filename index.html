@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070d17" />
+  <meta name="description" content="Campus Slide — Explore the NUST Technovation Centre and Main Campus in smooth interactive 3D on any device." />
+  <title>Campus Slide — NUST</title>
+
+  <link rel="icon" type="image/png" href="./assets/nust-logo.png" />
+  <link rel="preload" as="image" href="./assets/hero-technovation.webp" type="image/webp" />
+  <link rel="stylesheet" href="./css/styles.css" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body class="state-landing">
+  <!-- Live 3D Campus Viewport (remains empty until user clicks to experience) -->
+  <div id="canvas-wrap" aria-label="Interactive 3D campus view"></div>
+  <div id="crosshair" aria-hidden="true"></div>
+
+  <!-- Shared Fading Technovation Wallpaper Backdrop (Landing + Loading Continuity) -->
+  <div id="backdrop" aria-hidden="true">
+    <picture class="backdrop-media">
+      <source srcset="./assets/hero-technovation.webp" type="image/webp" />
+      <img
+        id="heroWallpaper"
+        src="./assets/hero-technovation.jpg"
+        alt=""
+        decoding="async"
+        fetchpriority="high"
+      />
+    </picture>
+    <div class="backdrop-scrim"></div>
+    <div class="backdrop-glow"></div>
+  </div>
+
+  <!-- STAGE 1: Pre-Load Welcome Screen (Zero 3D assets downloaded yet) -->
+  <main id="landing-screen" class="screen screen-landing" role="main">
+    <div class="landing-center">
+      <div class="crest-wrap anim-item" style="--delay: 0.12s">
+        <div class="crest-halo" aria-hidden="true"></div>
+        <img
+          src="./assets/nust-logo.png"
+          alt="National University of Science and Technology"
+          class="nust-crest"
+          width="84"
+          height="107"
+        />
+      </div>
+
+      <h1 class="hero-title" aria-label="Campus Slide">
+        <span class="title-clip">
+          <span class="title-word" style="--delay: 0.30s">Campus</span>
+        </span>
+        <span class="title-clip">
+          <span class="title-word title-accent" style="--delay: 0.44s">Slide</span>
+        </span>
+      </h1>
+
+      <p class="hero-subtitle anim-item" style="--delay: 0.62s">
+        Step onto NUST Main Campus &amp; explore the Technovation Centre
+      </p>
+
+      <div class="cta-wrap anim-item" style="--delay: 0.80s">
+        <button id="startExperienceBtn" class="cta-btn" type="button">
+          <span class="cta-label" id="startBtnLabel">Click to Experience</span>
+          <span class="cta-arrow" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"></path>
+              <path d="m13 6 6 6-6 6"></path>
+            </svg>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <footer class="landing-footer anim-item" style="--delay: 1.05s">
+      <span class="mpas-mark" aria-label="M.P.A.S">M.P.A.S</span>
+    </footer>
+  </main>
+
+  <!-- STAGE 2: Smooth Asset Loading Screen -->
+  <section id="loading-screen" class="screen screen-loading" aria-live="polite" aria-hidden="true">
+    <div class="loading-card">
+      <img
+        src="./assets/nust-logo.png"
+        alt=""
+        class="loading-crest"
+        width="54"
+        height="69"
+      />
+      <div class="loading-title">Campus Slide</div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="loading-meta">
+        <span id="loadingStage">Preparing your campus walk…</span>
+        <span id="loadingPct">0%</span>
+      </div>
+      <div id="loadingError" class="loading-error" hidden>
+        <p id="loadingErrorMsg">Couldn't load the campus right now.</p>
+        <button id="retryLoadBtn" class="soft-btn" type="button">Try Again</button>
+      </div>
+    </div>
+
+    <div class="loading-footer">
+      <span class="mpas-mark">M.P.A.S</span>
+    </div>
+  </section>
+
+  <!-- STAGE 3: Smooth, Friendly Campus Experience HUD -->
+  <div id="campus-hud" class="campus-hud" aria-hidden="true">
+    <!-- Top Bar -->
+    <header class="hud-top">
+      <div class="campus-badge">
+        <img src="./assets/nust-logo.png" alt="NUST" class="hud-crest" width="26" height="33" />
+        <div class="badge-text">
+          <div class="badge-title">Campus Slide</div>
+          <div class="badge-place" id="currentPlace">Main Entrance</div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="tourToggleBtn" class="hud-pill" type="button" title="Take a guided tour">
+          <svg class="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6,4 20,12 6,20"></polygon>
+          </svg>
+          <svg class="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+            <rect x="6" y="4" width="4.5" height="16" rx="1"></rect>
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1"></rect>
+          </svg>
+          <span id="tourBtnText">Guided Tour</span>
+        </button>
+
+        <!-- Auto-appears only on WebXR-capable headsets -->
+        <button id="vrBtn" class="hud-pill hud-pill-accent" type="button" hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="7" width="20" height="10" rx="3"></rect>
+            <path d="M9.5 17a2.5 2.5 0 0 1 5 0"></path>
+          </svg>
+          <span id="vrBtnText">Enter VR</span>
+        </button>
+
+        <button id="helpBtn" class="hud-icon-btn" type="button" aria-label="How to explore" title="How to explore">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"></path>
+            <line x1="12" y1="17.5" x2="12.01" y2="17.5"></line>
+          </svg>
+        </button>
+
+        <div class="more-menu-wrap">
+          <button id="moreBtn" class="hud-icon-btn" type="button" aria-label="More options" aria-expanded="false" title="More options">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="2"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+              <circle cx="19" cy="12" r="2"></circle>
+            </svg>
+          </button>
+          <div id="moreMenu" class="more-menu" role="menu" hidden>
+            <button id="fullscreenBtn" class="menu-item" type="button" role="menuitem">
+              <span>Fullscreen</span>
+              <span class="menu-state" id="fullscreenState">Off</span>
+            </button>
+            <button id="freeLookBtn" class="menu-item desktop-only" type="button" role="menuitem">
+              <span>Mouse-Lock Walk</span>
+              <span class="menu-state">WASD</span>
+            </button>
+            <button id="stereoVrBtn" class="menu-item" type="button" role="menuitem">
+              <span>Phone VR Split View</span>
+              <span class="menu-state" id="stereoState">Off</span>
+            </button>
+            <button id="toggleDockBtn" class="menu-item" type="button" role="menuitem">
+              <span>Hide Places Bar</span>
+              <span class="menu-state" id="dockState">Shown</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button id="returnCoverBtn" class="menu-item" type="button" role="menuitem">
+              <span>Back to Cover</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Gentle First-Time Hint Toast (auto-dismisses on first interaction) -->
+    <div id="hintToast" class="hint-toast" role="status">
+      <span id="hintToastText">Drag to look around · Use arrow keys or choose a spot below</span>
+    </div>
+
+    <!-- Mobile / Touch Virtual Joystick (visible only on touch devices) -->
+    <div id="touchJoystick" class="touch-joystick" aria-label="Walk pad" hidden>
+      <div class="joystick-base">
+        <div class="joystick-knob" id="joystickKnob"></div>
+      </div>
+      <span class="joystick-hint">Walk</span>
+    </div>
+
+    <!-- Exit Split-Screen VR Floating Pill -->
+    <button id="exitStereoBtn" class="exit-stereo-btn" type="button" hidden>
+      Exit VR View
+    </button>
+
+    <!-- Bottom Place Switcher Dock -->
+    <nav id="placesDock" class="places-dock" aria-label="Campus locations">
+      <p id="placeCaption" class="place-caption"></p>
+      <div id="stopChips" class="stop-chips" role="tablist"></div>
+    </nav>
+
+    <!-- Re-open Places Bar Pill (when user hides dock) -->
+    <button id="showDockBtn" class="show-dock-btn" type="button" hidden>
+      Explore Places
+    </button>
+  </div>
+
+  <!-- Friendly Controls Guide Modal -->
+  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="helpModalTitle">Exploring Campus Slide</h2>
+        <button id="closeHelpBtn" class="modal-close" type="button" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="helpModalBody">
+        <div class="guide-row">
+          <div class="guide-icon">👀</div>
+          <div>
+            <strong>Look around</strong>
+            <p id="helpLookDesc">Click and drag anywhere on the screen to look around smoothly.</p>
+          </div>
+        </div>
+        <div class="guide-row">
+          <div class="guide-icon">🚶</div>
+          <div>
+            <strong>Walk at your own pace</strong>
+            <p id="helpWalkDesc">Use <strong>W A S D</strong>, arrow keys, or scroll gently forward &amp; back. Hold <strong>Shift</strong> to walk faster.</p>
+          </div>
+        </div>
+        <div class="guide-row">
+          <div class="guide-icon">📍</div>
+          <div>
+            <strong>Jump between spots</strong>
+            <p>Tap any place along the bottom bar—or start the <strong>Guided Tour</strong> to glide across campus automatically.</p>
+          </div>
+        </div>
+        <div class="guide-row">
+          <div class="guide-icon">🥽</div>
+          <div>
+            <strong>VR Ready</strong>
+            <p>On a VR headset, an <strong>Enter VR</strong> button appears automatically. You can also try Phone VR Split View from the <strong>⋯</strong> menu.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="mpas-mark-inline">M.P.A.S</span>
+        <button id="gotItHelpBtn" class="soft-btn soft-btn-primary" type="button">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
